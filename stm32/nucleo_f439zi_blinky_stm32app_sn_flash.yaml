@@ -1,0 +1,105 @@
+# =============================================================================
+# Title:       NUCLEO-F439ZI Blinky Flash + Version (STM32 App, ST-LINK SN)
+# Description: Programs a NUCLEO-F439ZI (STM32F439ZI) with bento-zephyr-fw
+#              blinky through the board's on-board ST-LINK, driven by
+#              STM32_Programmer_CLI on a PER-101 Test Agent, then reads the
+#              app version back from the ST-LINK virtual COM port.
+#
+# Requires the STM32 App bundle (STM32_Programmer_CLI) to be installed on
+# the Test Agent.
+#
+# Notes:
+#   - Connect is under reset with a hardware reset (mode=UR reset=HWrst) so
+#     the probe attaches before firmware that sleeps in WFI can block SWD.
+#   - The ST-LINK is selected by serial number (STLINK.sn) for both programming
+#     and the VCP, so other ST-LINKs may be attached. Set it for your board;
+#     the "List ST-LINK probes" step prints the attached serials.
+#   - The VCP is read under sudo (agentOS tty permissions).
+#   - Uses nucleo_f439zi_blinky_uart.hex (BLINKY_SHELL=uart) so `version` is
+#     answered on the ST-LINK VCP; the default nucleo_f439zi_blinky.hex puts
+#     the shell on USB CDC-ACM (CN13) instead.
+#
+# Change Log:
+#   v1.0 - Initial version (blinky 1.0.4)
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# BOM - Test Station
+# -----------------------------------------------------------------------------
+# SKU    | Model No.            | Model Name
+# -------|----------------------|---------------------------
+# SKU-6  | PLT-106              | Production Line Tool
+# SKU-7  | PER-101              | Test Agent
+# —      | NUCLEO-F439ZI        | Device Under Test (on-board ST-LINK/V2-1)
+
+# -----------------------------------------------------------------------------
+# Test Station Diagram (TSD)
+# -----------------------------------------------------------------------------
+# Device A | Connector      | Cable P/N | Connector             | Device B
+# ---------|----------------|-----------|-----------------------|--------------
+# SKU-6    | USB-A (Port 1) | TBD       | USB-C (PLT port)      | SKU-7
+# SKU-7    | USB-A          | TBD       | CN1 Micro-B (ST-LINK) | NUCLEO-F439ZI
+
+# -----------------------------------------------------------------------------
+# Test Plan
+# -----------------------------------------------------------------------------
+
+title: "NUCLEO-F439ZI Blinky Flash + Version (STM32 App, ST-LINK SN)"
+
+suite:
+  - ident: DEF
+    title: "Defines"
+    steps:
+      - command: define FIRMWARE.filename "nucleo_f439zi_blinky_uart.hex"
+        title: "Set firmware image name"
+      - command: define AGENT.vidpid "6666:8001"
+        title: "Set Test Agent USB ID"
+      - command: define STLINK.sn "066BFF484971754867154927"
+        title: "Set ST-LINK serial number of the target Nucleo"
+      - command: define APP.version "1.0.4"
+        title: "Set expected blinky version"
+
+  - ident: AGENT
+    title: "Setup Programming Session"
+    steps:
+      - command: usb detect
+        title: "Detect Test Agent"
+        id: "%AGENT.vidpid%"
+        timeout: 30s
+        fail: "Test Agent not found: check the PLT to Test Agent USB-C cable and that the agent has booted"
+      - command: agentCfg PROGSBC
+        title: "Configure Test Agent and transfer firmware"
+        id: "%AGENT.vidpid%"
+        retry: 3
+        with:
+          - "%FIRMWARE.filename%"
+        fail: "Could not configure the Test Agent or transfer the firmware"
+
+  - ident: IDENT
+    title: "Identify Target"
+    steps:
+      - command: agentExec PROGSBC "command -v STM32_Programmer_CLI"
+        title: "STM32 App installed"
+        timeout: 5s
+        fail: "STM32_Programmer_CLI not found: the STM32 App bundle is not installed on the Test Agent"
+      - command: agentExec PROGSBC "STM32_Programmer_CLI -l st-link"
+        title: "List ST-LINK probes"
+        timeout: 30s
+        fail: "Could not enumerate ST-LINK probes: check the Test Agent to Nucleo CN1 USB cable"
+
+  - ident: PROG
+    title: "Program STM32F439ZI"
+    steps:
+      - command: agentExec PROGSBC "STM32_Programmer_CLI -c port=SWD sn=%STLINK.sn% mode=UR reset=HWrst -w %FIRMWARE.filename% -v -rst"
+        title: "Program, verify and reset"
+        timeout: 120s
+        fail: "Programming or verify failed: check STLINK.sn matches the target board's ST-LINK and retry"
+
+  - ident: VERSION
+    title: "Check App Version"
+    steps:
+      - command: agentExec PROGSBC "true | setsid sudo sh -c 'T=$(ls /dev/serial/by-id/usb-STMicroelectronics_STM32_STLink_%STLINK.sn%* | head -n1); stty -F $T 115200 raw -echo; (sleep 2; echo version > $T) & timeout 8 grep -a -m1 -e app:[[:space:]]*blinky[[:space:]]%APP.version% $T'"
+        title: "Query app version over ST-LINK VCP"
+        timeout: 15s
+        retry: 2
+        fail: "DUT did not report the expected blinky version on the ST-LINK VCP: check the programmed image"
