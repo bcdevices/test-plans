@@ -39,7 +39,7 @@
 # Test Plan
 # -----------------------------------------------------------------------------
 
-title: "NUCLEO-L011K4 Blinky Flash + Version (STM32 App)"
+title: "NUCLEO-L011K4 Blinky Flash (STM32 App)"
 
 suite:
   - ident: DEF

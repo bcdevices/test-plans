@@ -42,7 +42,7 @@
 # Test Plan
 # -----------------------------------------------------------------------------
 
-title: "NUCLEO-F439ZI Blinky Flash + Version (STM32 App)"
+title: "NUCLEO-F439ZI Blinky Flash (STM32 App)"
 
 suite:
   - ident: DEF
