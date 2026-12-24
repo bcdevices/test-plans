@@ -1,0 +1,164 @@
+# =============================================================================
+# Title:       Bento App OLED Message and Jukebox
+# Description: Shows a message on an OLED W 2 Click in the Bento Board's
+#              (SUB-67) mikroBUS socket, then plays a playlist of jingles on
+#              the buzzer, showing each song's name on the OLED while it
+#              plays. Talks to the app firmware's Zephyr USB-CDC shell from
+#              a PLT-106 (SKU-6). Expects bento_app.hex with "bento oled" and
+#              "bento buzzer list" (bento-zephyr-fw, OLED + jukebox change)
+#              to already be flashed (see bento-app-checkversion.yaml).
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# BOM - Test Station
+# -----------------------------------------------------------------------------
+# SKU      | Model No.            | Model Name
+# ---------|----------------------|---------------------------
+# SKU-6    | PLT-106              | Production Line Tool
+# SUB-67   | Bento Board          | Device Under Test
+# (none)   | MIKROE-6793          | OLED W 2 Click, in the mikroBUS socket
+
+# -----------------------------------------------------------------------------
+# Test Station Diagram (TSD)
+# -----------------------------------------------------------------------------
+# Device A | Connector          | Cable P/N          | Connector          | Device B
+# ---------|--------------------|--------------------|--------------------|---------
+# SKU-6    | USB-A (Port 2)     | TBD                | USB-C              | SUB-67
+
+# -----------------------------------------------------------------------------
+# Test Plan
+# -----------------------------------------------------------------------------
+
+# How the PLT talks to the board: the Bento app shows up on USB as a serial
+# port (USB-CDC). "uartCfg" finds it by USB VID:PID and opens it, and each
+# "uart" step types a shell command into it ("send") and waits for the
+# board's answer ("expect" / "extract"). So "bento oled print ..." is typed
+# into the Bento's own shell, exactly as you would in a terminal; the PLT
+# only checks the reply.
+#
+# To change the message: edit MESSAGE below. Words wrap on their own; "|"
+# starts the second row. With the default font a row is 12 characters and
+# there are 2 rows. Too long fails the step with "text too long" and leaves
+# the display as it was.
+#
+# The jukebox: SONG1..SONG3 name tunes built into the firmware. To change the
+# playlist, change those names. Type "bento buzzer list" in the shell for the
+# full list: twinkle, ode, jingle, merry, tree, mary, jacques, elise, charge,
+# shave. A song can also be an RTTTL string in quotes, like CUSTOM below.
+#
+# The OLED and buzzer have no feedback path to the PLT, so these steps check
+# that the firmware drew the text and played the notes, not that light or
+# sound came out.
+title: "Bento App OLED Message and Jukebox"
+
+suite:
+  - ident: DEFS
+    title: "Defines"
+    steps:
+      - command: define DUT.vidpid "2fe3:0004"
+      - command: define DUT.prompt "bento:~$"
+      # --- Change these to change what the board shows and plays ---------
+      - command: define MESSAGE "Hello from the PLT"
+      - command: define SONG1 "jingle"
+      - command: define SONG2 "merry"
+      - command: define SONG3 "tree"
+      # A tune that lives in this plan rather than the firmware (RTTTL):
+      # "Shave and a Haircut", two bits. Played last, as the sign-off.
+      - command: define CUSTOM "bits:d=4,o=5,b=160:c6,8g,8g,a,g,p,b,c6"
+
+  - ident: CONN
+    title: "Connect to DUT Shell"
+    steps:
+      - command: usb detect
+        title: "Detect DUT USB-CDC device"
+        id: "%DUT.vidpid%"
+        timeout: 10s
+        fail: "DUT USB-CDC device not detected. Check the DUT USB cable to the PLT."
+      - command: uartCfg UART3 115200
+        title: "Configure UART to DUT"
+        id: "%DUT.vidpid%"
+        fail: "Failed to configure UART3 for DUT USB-CDC shell"
+      - command: uart UART3
+        title: "Wait for DUT shell prompt"
+        send: "\n"
+        expect: "%DUT.prompt%"
+        timeout: 1s
+        retry: 10
+        fail: "DUT shell did not respond with the bento prompt. Is bento_app.hex flashed?"
+
+  - ident: OLED
+    title: "Show Message on OLED"
+    steps:
+      # "oled shows" is only in the reply, never in the echoed command.
+      - command: uart UART3
+        title: "Show MESSAGE"
+        send: "bento oled print %MESSAGE%\n"
+        expect: "oled shows"
+        timeout: 2s
+        retry: 2
+        fail: "OLED did not take the message. 'text too long' means MESSAGE needs fewer words; 'command not found' means the image predates bento oled."
+      - command: sleepms 3000
+        title: "Let the message show"
+
+  - ident: JUKE
+    title: "Jukebox Playlist"
+    steps:
+      # Each song: put its name on the OLED, then play it. "bento buzzer
+      # play" blocks until the song ends and prints "played <n> notes", so
+      # the step waits for "played " and any song
+      # name works. "played " is only in the reply, never in the echo.
+      - command: uart UART3
+        title: "Show song 1 on OLED"
+        send: "bento oled print Now playing|%SONG1%\n"
+        expect: "oled shows"
+        timeout: 2s
+        retry: 2
+        fail: "OLED did not take the song name"
+      - command: uart UART3
+        title: "Play song 1"
+        send: "bento buzzer play %SONG1%\n"
+        expect: "played "
+        timeout: 20s
+        fail: "Song 1 did not finish. 'unknown tune' means SONG1 is not in 'bento buzzer list'."
+
+      - command: uart UART3
+        title: "Show song 2 on OLED"
+        send: "bento oled print Now playing|%SONG2%\n"
+        expect: "oled shows"
+        timeout: 2s
+        retry: 2
+        fail: "OLED did not take the song name"
+      - command: uart UART3
+        title: "Play song 2"
+        send: "bento buzzer play %SONG2%\n"
+        expect: "played "
+        timeout: 20s
+        fail: "Song 2 did not finish. 'unknown tune' means SONG2 is not in 'bento buzzer list'."
+
+      - command: uart UART3
+        title: "Show song 3 on OLED"
+        send: "bento oled print Now playing|%SONG3%\n"
+        expect: "oled shows"
+        timeout: 2s
+        retry: 2
+        fail: "OLED did not take the song name"
+      - command: uart UART3
+        title: "Play song 3"
+        send: "bento buzzer play %SONG3%\n"
+        expect: "played "
+        timeout: 20s
+        fail: "Song 3 did not finish. 'unknown tune' means SONG3 is not in 'bento buzzer list'."
+
+      - command: uart UART3
+        title: "Show sign-off on OLED"
+        send: "bento oled print Thanks for|watching!\n"
+        expect: "oled shows"
+        timeout: 2s
+        retry: 2
+        fail: "OLED did not take the sign-off"
+      - command: uart UART3
+        title: "Play CUSTOM (RTTTL from this plan)"
+        send: "bento buzzer play \"%CUSTOM%\"\n"
+        expect: "played 8 notes"
+        timeout: 10s
+        fail: "CUSTOM did not play. 'bad rtttl' means the CUSTOM string is malformed."
