@@ -1,5 +1,5 @@
 # =============================================================================
-# Title:       Bento Postcard Demo CMP-554 v2.1
+# Title:       Bento Postcard Demo CMP-554 v2.2
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
 #              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
 #              PER-101 Test Agent (SKU-7), then sets the LED color and plays
@@ -20,6 +20,9 @@
 #        - Step titles and fail messages no longer use %KEY%. pltOS 3.1.3
 #          reports show the key name in a title, not its value.
 #        - The connect and version check item retries if USB drops.
+#   v2.2 - 2026-12-31: Keep USB busy while the tune plays. Firmware v1.0.5
+#          drops its USB port after about 2 s without data, which failed the
+#          tune step on every try.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -66,15 +69,15 @@
 #
 # TUNE: a tune in RTTTL ringtone format, or a tune built into the firmware
 #   ("twinkle" or "ode"). TUNE_NOTES is its number of notes, counting pauses:
-#   twinkle has 14, ode has 15. A tune longer than about 15 s also needs a
-#   longer timeout on the "Play the tune" step.
+#   twinkle has 14, ode has 15. A tune longer than about 15 s also needs
+#   more retries on the "Wait for the tune to end" step.
 #
 # The LED and buzzer have no feedback path to the PLT. A pass means the
 # firmware set the color and played the tune, not that light or sound came out.
 #
 # Any change to this plan, even to one define, gets a new version. Update it in
 # the file name, the title, PLAN.version and the change log.
-title: "Bento Postcard Demo CMP-554 v2.1"
+title: "Bento Postcard Demo CMP-554 v2.2"
 
 suite:
 
@@ -82,7 +85,7 @@ suite:
     title: "Defines"
     steps:
       # Not used by any step. Keys are saved in the test report.
-      - command: define PLAN.version "CMP-554 v2.1"
+      - command: define PLAN.version "CMP-554 v2.2"
       # Change these two together with each firmware release:
       # https://github.com/bcdevices/bento-zephyr-fw/releases
       - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
@@ -175,9 +178,8 @@ suite:
         retry: 2
         fail: "LED color not accepted: check that LED_R, LED_G and LED_B are decimal values from 0 to 255"
 
-  # Bento rev0 boards sometimes drop USB while a tune plays, and the reply is
-  # lost even though the tune finished. The item reconnects and tries again,
-  # so the tune can play more than once in a passing run.
+  # Bento rev0 boards can also drop USB at random. The item reconnects and tries
+  # again, so the tune can play more than once in a passing run.
   - ident: BENTO-T5
     title: "Play Tune from YAML"
     retry: 2
@@ -198,12 +200,23 @@ suite:
         timeout: 1s
         retry: 10
         fail: "No shell prompt from the Bento Board: reseat the Bento USB-C cable and rerun"
-      # The reply comes after the tune ends (8 s for the default tune) and
-      # never appears in the echoed command. The quotes pass the tune to the
-      # shell as one argument.
-      - title: "Play the tune"
+      # The quotes pass the tune to the shell as one argument. This step does
+      # not wait for the reply.
+      - title: "Start the tune"
         command: uart UART3
         send: "bento buzzer play \"%TUNE%\"\n"
+        fail: "Could not send the tune: reseat the Bento USB-C cable and rerun"
+      # Firmware v1.0.5 drops its USB port after about 2 s without data. Each try
+      # sends an empty line, so the port stays busy until the tune ends and the
+      # reply arrives. The board answers the empty lines after the tune, with
+      # extra prompts. noflush keeps a reply that arrives between two tries. The
+      # reply never appears in the echoed command.
+      # Tries before the tune ends (8 s for the default tune) are expected to
+      # time out.
+      - title: "Wait for the tune to end"
+        command: uart UART3 noflush
+        send: "\n"
         expect: "played %TUNE_NOTES% notes"
-        timeout: 20s
-        fail: "No 'played' reply with the expected note count. If the tune played, USB dropped: rerun. If not, check TUNE and TUNE_NOTES"
+        timeout: 1s
+        retry: 16
+        fail: "No 'played' reply with the expected note count. If the tune played to the end, check TUNE_NOTES. If it did not start, check TUNE"
