@@ -4,6 +4,9 @@
 #              connected to a PER-101 Test Agent (SKU-7), then plays the
 #              firmware's default tune with "bento buzzer play" over the
 #              DUT's Zephyr USB-CDC shell, controlled by a PLT-106 (SKU-6).
+# Change Log:
+#   v1.0 - Initial version
+#   v1.1 - Firmware v1.0.5: new file name BZF_CMP-480_v1.0.5.hex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -43,7 +46,7 @@ suite:
   - ident: DEFS
     title: "Defines"
     steps:
-      - command: define FIRMWARE.filename "bento_app.hex"
+      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
       - command: define AGENT.vidpid "6666:8001"
       - command: define FIRMWARE.target "rp2350"
       - command: define DUT.vidpid "2fe3:0004"
@@ -69,7 +72,7 @@ suite:
     title: "Program RP2350B via Flashr"
     steps:
       - command: agentExec PROGSBC "flashr-flash %FIRMWARE.target% /run/pltagent/mnt/%FIRMWARE.filename%"
-        title: "Flash and verify bento_app.hex"
+        title: "Flash and verify firmware"
         timeout: 30s
         fail: "Flashr could not program the RP2350B. Check the Tag-Connect on J1 and Bento power."
 
