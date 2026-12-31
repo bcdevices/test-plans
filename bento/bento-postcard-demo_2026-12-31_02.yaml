@@ -1,5 +1,5 @@
 # =============================================================================
-# Title:       Bento Postcard Demo
+# Title:       Bento Postcard Demo 2026-12-31_02
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
 #              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
 #              PER-101 Test Agent (SKU-7), then sets the LED color and plays
@@ -15,6 +15,16 @@
 #        - VERIFY_BOOT removed: the demo needs the board's USB shell, so the
 #          USB check always runs.
 #        - Bento Board is SUB-156.
+#   2026-12-31_01: Named by date and number instead of a version number.
+#          The PLT and the test report show it through the title and the
+#          PLAN.version define.
+#        - Keep USB busy while the tune plays. Firmware v1.0.5 drops its USB
+#          port after about 2 s without data, which failed the tune step on
+#          every try.
+#        - Step titles and fail messages no longer use %KEY%. pltOS 3.1.3
+#          reports show the key name in a title, not its value.
+#        - The connect and version check item retries if USB drops.
+#   2026-12-31_02: Plays Ode to Joy instead of Twinkle Twinkle.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -61,18 +71,23 @@
 #
 # TUNE: a tune in RTTTL ringtone format, or a tune built into the firmware
 #   ("twinkle" or "ode"). TUNE_NOTES is its number of notes, counting pauses:
-#   twinkle has 14, ode has 15. A tune longer than about 15 s also needs a
-#   longer timeout on the "Play the tune" step.
+#   twinkle has 14, ode has 15. A tune longer than about 15 s also needs
+#   more retries on the "Wait for the tune to end" step.
 #
 # The LED and buzzer have no feedback path to the PLT. A pass means the
 # firmware set the color and played the tune, not that light or sound came out.
-title: "Bento Postcard Demo"
+#
+# Any change to this plan, even to one define, gets a new date and number.
+# Update the file name, the title, PLAN.version and the change log.
+title: "Bento Postcard Demo 2026-12-31_02"
 
 suite:
 
   - ident: BENTO-T0
     title: "Defines"
     steps:
+      # Not used by any step. Keys are saved in the test report.
+      - command: define PLAN.version "2026-12-31_02"
       # Change these two together with each firmware release:
       # https://github.com/bcdevices/bento-zephyr-fw/releases
       - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
@@ -81,8 +96,8 @@ suite:
       - command: define LED_R 0
       - command: define LED_G 0
       - command: define LED_B 255
-      - command: define TUNE "twinkle:d=4,o=5,b=120:c,c,g,g,a,a,2g,f,f,e,e,d,d,2c"
-      - command: define TUNE_NOTES 14
+      - command: define TUNE "ode:d=4,o=5,b=140:e,e,f,g,g,f,e,d,c,c,d,e,e.,8d,2d"
+      - command: define TUNE_NOTES 15
       # Station settings
       # OpenOCD target name; rp2350.cfg covers the RP2350A and RP2350B.
       - command: define FIRMWARE.target "rp2350"
@@ -111,13 +126,14 @@ suite:
     steps:
       # Use the bare file name. A hard-coded /run/pltagent/mnt/ path fails on
       # Test Agents that receive files over USB-NET (PLTOS-500).
-      - title: "Write and verify %FIRMWARE.filename%"
+      - title: "Write and verify firmware"
         command: agentExec PROGSBC "flashr-flash %FIRMWARE.target% %FIRMWARE.filename%"
         timeout: 60s
         fail: "Flashing failed: check cable 000529 seating on the Bento TC2030 pads, Flashr USB, and Bento USB-C power"
 
   - ident: BENTO-T3
     title: "Connect and Check Firmware Version"
+    retry: 2
     steps:
       - title: "Bento Board enumerates on USB after reset"
         command: usb detect
@@ -145,7 +161,7 @@ suite:
         timeout: 2s
         retry: 2
         fail: "The Bento Board did not report a firmware version: reseat the Bento USB-C cable and rerun"
-      - title: "Firmware version is %EXPECTED_APP_VERSION%"
+      - title: "Firmware version is as expected"
         command: eval APP_VERSION == EXPECTED_APP_VERSION
         fail: "Wrong firmware version: check that FIRMWARE.filename and EXPECTED_APP_VERSION are from the same release"
 
@@ -156,7 +172,7 @@ suite:
     steps:
       # The echoed command has spaces between the values and the reply has
       # commas, so the match is on the reply.
-      - title: "Set LED to %LED_R%,%LED_G%,%LED_B%"
+      - title: "Set LED color"
         command: uart UART3
         send: "bento ledstrip set %LED_R% %LED_G% %LED_B%\n"
         expect: "ledstrip set to %LED_R%,%LED_G%,%LED_B%"
@@ -164,9 +180,8 @@ suite:
         retry: 2
         fail: "LED color not accepted: check that LED_R, LED_G and LED_B are decimal values from 0 to 255"
 
-  # Bento rev0 boards sometimes drop USB while a tune plays, and the reply is
-  # lost even though the tune finished. The item reconnects and tries again,
-  # so the tune can play more than once in a passing run.
+  # Bento rev0 boards can also drop USB at random. The item reconnects and tries
+  # again, so the tune can play more than once in a passing run.
   - ident: BENTO-T5
     title: "Play Tune from YAML"
     retry: 2
@@ -187,12 +202,23 @@ suite:
         timeout: 1s
         retry: 10
         fail: "No shell prompt from the Bento Board: reseat the Bento USB-C cable and rerun"
-      # The reply comes after the tune ends (8 s for the default tune) and
-      # never appears in the echoed command. The quotes pass the tune to the
-      # shell as one argument.
-      - title: "Play the tune"
+      # The quotes pass the tune to the shell as one argument. This step does
+      # not wait for the reply.
+      - title: "Start the tune"
         command: uart UART3
         send: "bento buzzer play \"%TUNE%\"\n"
+        fail: "Could not send the tune: reseat the Bento USB-C cable and rerun"
+      # Firmware v1.0.5 drops its USB port after about 2 s without data. Each try
+      # sends an empty line, so the port stays busy until the tune ends and the
+      # reply arrives. The board answers the empty lines after the tune, with
+      # extra prompts. noflush keeps a reply that arrives between two tries. The
+      # reply never appears in the echoed command.
+      # Tries before the tune ends (7 s for this tune) are expected to
+      # time out.
+      - title: "Wait for the tune to end"
+        command: uart UART3 noflush
+        send: "\n"
         expect: "played %TUNE_NOTES% notes"
-        timeout: 20s
-        fail: "No 'played %TUNE_NOTES% notes' reply. If the tune played, USB dropped: rerun. If not, check TUNE and TUNE_NOTES"
+        timeout: 1s
+        retry: 16
+        fail: "No 'played' reply with the expected note count. If the tune played to the end, check TUNE_NOTES. If it did not start, check TUNE"
