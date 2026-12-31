@@ -1,5 +1,5 @@
 # =============================================================================
-# Title:       Bento Postcard Demo
+# Title:       Bento Postcard Demo CMP-554 v2.1
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
 #              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
 #              PER-101 Test Agent (SKU-7), then sets the LED color and plays
@@ -15,6 +15,11 @@
 #        - VERIFY_BOOT removed: the demo needs the board's USB shell, so the
 #          USB check always runs.
 #        - Bento Board is SUB-156.
+#   v2.1 - 2026-12-31: Plan version added to the file name, the title and the
+#          PLAN.version define, so the PLT and the test report show it.
+#        - Step titles and fail messages no longer use %KEY%. pltOS 3.1.3
+#          reports show the key name in a title, not its value.
+#        - The connect and version check item retries if USB drops.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -66,13 +71,18 @@
 #
 # The LED and buzzer have no feedback path to the PLT. A pass means the
 # firmware set the color and played the tune, not that light or sound came out.
-title: "Bento Postcard Demo"
+#
+# Any change to this plan, even to one define, gets a new version. Update it in
+# the file name, the title, PLAN.version and the change log.
+title: "Bento Postcard Demo CMP-554 v2.1"
 
 suite:
 
   - ident: BENTO-T0
     title: "Defines"
     steps:
+      # Not used by any step. Keys are saved in the test report.
+      - command: define PLAN.version "CMP-554 v2.1"
       # Change these two together with each firmware release:
       # https://github.com/bcdevices/bento-zephyr-fw/releases
       - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
@@ -111,13 +121,14 @@ suite:
     steps:
       # Use the bare file name. A hard-coded /run/pltagent/mnt/ path fails on
       # Test Agents that receive files over USB-NET (PLTOS-500).
-      - title: "Write and verify %FIRMWARE.filename%"
+      - title: "Write and verify firmware"
         command: agentExec PROGSBC "flashr-flash %FIRMWARE.target% %FIRMWARE.filename%"
         timeout: 60s
         fail: "Flashing failed: check cable 000529 seating on the Bento TC2030 pads, Flashr USB, and Bento USB-C power"
 
   - ident: BENTO-T3
     title: "Connect and Check Firmware Version"
+    retry: 2
     steps:
       - title: "Bento Board enumerates on USB after reset"
         command: usb detect
@@ -145,7 +156,7 @@ suite:
         timeout: 2s
         retry: 2
         fail: "The Bento Board did not report a firmware version: reseat the Bento USB-C cable and rerun"
-      - title: "Firmware version is %EXPECTED_APP_VERSION%"
+      - title: "Firmware version is as expected"
         command: eval APP_VERSION == EXPECTED_APP_VERSION
         fail: "Wrong firmware version: check that FIRMWARE.filename and EXPECTED_APP_VERSION are from the same release"
 
@@ -156,7 +167,7 @@ suite:
     steps:
       # The echoed command has spaces between the values and the reply has
       # commas, so the match is on the reply.
-      - title: "Set LED to %LED_R%,%LED_G%,%LED_B%"
+      - title: "Set LED color"
         command: uart UART3
         send: "bento ledstrip set %LED_R% %LED_G% %LED_B%\n"
         expect: "ledstrip set to %LED_R%,%LED_G%,%LED_B%"
@@ -195,4 +206,4 @@ suite:
         send: "bento buzzer play \"%TUNE%\"\n"
         expect: "played %TUNE_NOTES% notes"
         timeout: 20s
-        fail: "No 'played %TUNE_NOTES% notes' reply. If the tune played, USB dropped: rerun. If not, check TUNE and TUNE_NOTES"
+        fail: "No 'played' reply with the expected note count. If the tune played, USB dropped: rerun. If not, check TUNE and TUNE_NOTES"
