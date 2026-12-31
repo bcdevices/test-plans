@@ -3,8 +3,13 @@
 # Description: Exercises the Bento Board (SUB-67) app firmware's peripheral
 #              shell commands (app, bento sensor/ledstrip/buzzer) over the
 #              DUT's Zephyr USB-CDC shell, controlled by a PLT-106 (SKU-6).
-#              Expects bento_app.hex to already be flashed
+#              Expects the Bento app firmware (CMP-480, v1.0.5) to
+#              already be flashed
 #              (see bento-app-checkversion.yaml).
+# Change Log:
+#   v1.0 - Initial version
+#   v1.1 - Expect firmware v1.0.5; refer to it by CMP-480, not
+#          bento_app.hex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -45,7 +50,7 @@ suite:
     steps:
       - command: define DUT.vidpid "2fe3:0004"
       - command: define DUT.prompt "bento:~$"
-      - command: define EXPECTED_APP_VERSION "1.0.4"
+      - command: define EXPECTED_APP_VERSION "1.0.5"
       # BME280 plausibility limits for an indoor test station. Pressure is
       # absolute (not sea-level corrected): ~101 kPa at sea level, ~89 kPa
       # at 1100 m.
@@ -74,7 +79,7 @@ suite:
         expect: "%DUT.prompt%"
         timeout: 1s
         retry: 10
-        fail: "DUT shell did not respond with the bento prompt. Is bento_app.hex flashed?"
+        fail: "DUT shell did not respond with the bento prompt. Is the Bento app firmware (CMP-480) flashed?"
 
   - ident: APP
     title: "App Version Information"

@@ -3,6 +3,9 @@
 # Description: Programs a Bento Board (SUB-67) via Flashr (SKU-28)
 #              connected to a PER-101 Test Agent (SKU-7), controlled by a
 #              PLT-106 (SKU-6).
+# Change Log:
+#   v1.0 - Initial version
+#   v1.1 - Firmware v1.0.5: new file name BZF_CMP-480_v1.0.5.hex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -37,12 +40,12 @@ suite:
   - ident: DEFS
     title: "Defines"
     steps:
-      - command: define FIRMWARE.filename "bento_app.hex"
+      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
       - command: define AGENT.vidpid "6666:8001"
       - command: define FIRMWARE.target "rp2350"
       - command: define DUT.vidpid "2fe3:0004"
       - command: define DUT.prompt "bento:~$"
-      - command: define EXPECTED_APP_VERSION "1.0.4"
+      - command: define EXPECTED_APP_VERSION "1.0.5"
 
   - ident: PROG-1
     title: "Setup Programming Session"

@@ -1,12 +1,13 @@
 # =============================================================================
 # Title:       Bento App LED Color
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
-#              Firmware (CMP-480, v1.0.4) via Flashr (SKU-28) connected to a
+#              Firmware (CMP-480, v1.0.5) via Flashr (SKU-28) connected to a
 #              PER-101 Test Agent (SKU-7), then sets the board's WS2812 LED to
 #              the color defined in this plan over the DUT's Zephyr USB-CDC
 #              shell, controlled by a PLT-106 (SKU-6).
 # Change Log:
 #   v1.0 - Initial version (BZF-4)
+#   v1.1 - Firmware v1.0.5
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -51,8 +52,8 @@ suite:
       - command: define LED_R 0
       - command: define LED_G 0
       - command: define LED_B 255
-      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.4.hex"
-      - command: define EXPECTED_APP_VERSION "1.0.4"
+      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
+      - command: define EXPECTED_APP_VERSION "1.0.5"
       - command: define AGENT.vidpid "6666:8001"
       - command: define FIRMWARE.target "rp2350"
       - command: define DUT.vidpid "2fe3:0004"

@@ -3,8 +3,12 @@
 # Description: Sends a 50-note RTTTL tune in one "bento buzzer play"
 #              command over a Bento Board (SUB-67) Zephyr USB-CDC shell,
 #              controlled by a PLT-106 (SKU-6). No programming step:
-#              expects bento_app.hex with bento buzzer play already flashed
+#              expects the Bento app firmware (CMP-480) with bento buzzer
+#              play already flashed
 #              (see bento-app-buzzer-flash-play.yaml).
+# Change Log:
+#   v1.0 - Initial version
+#   v1.1 - Refer to the app firmware by CMP-480, not bento_app.hex
 # =============================================================================
 
 # -----------------------------------------------------------------------------

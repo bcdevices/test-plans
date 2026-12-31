@@ -4,8 +4,11 @@
 #              and WS2812 LED strip, driven over the DUT's Zephyr USB-CDC
 #              shell by a PLT-106 (SKU-6). The operator confirms each result
 #              with Pass/Fail on the PLT display.
-#              Expects bento_app.hex to already be flashed
+#              Expects the Bento app firmware (CMP-480) to already be flashed
 #              (see bento-app-checkversion.yaml).
+# Change Log:
+#   v1.0 - Initial version
+#   v1.1 - Refer to the app firmware by CMP-480, not bento_app.hex
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -59,7 +62,7 @@ suite:
         expect: "%DUT.prompt%"
         timeout: 1s
         retry: 10
-        fail: "DUT shell did not respond with the bento prompt. Is bento_app.hex flashed?"
+        fail: "DUT shell did not respond with the bento prompt. Is the Bento app firmware (CMP-480) flashed?"
       - command: uart UART3
         title: "Start with LED strip off"
         send: "bento ledstrip off\n"
