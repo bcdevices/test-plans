@@ -51,7 +51,7 @@ suite:
       - command: define LED_R 0
       - command: define LED_G 0
       - command: define LED_B 255
-      - command: define FIRMWARE.filename "bento_app.hex"
+      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.4.hex"
       - command: define EXPECTED_APP_VERSION "1.0.4"
       - command: define AGENT.vidpid "6666:8001"
       - command: define FIRMWARE.target "rp2350"
@@ -78,7 +78,7 @@ suite:
     title: "Program RP2350B via Flashr"
     steps:
       - command: agentExec PROGSBC "flashr-flash %FIRMWARE.target% /run/pltagent/mnt/%FIRMWARE.filename%"
-        title: "Flash and verify bento_app.hex"
+        title: "Flash and verify firmware"
         timeout: 30s
         fail: "Flashr could not program the RP2350B. Check the Tag-Connect on J1 and Bento power."
 
