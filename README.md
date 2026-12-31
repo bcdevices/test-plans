@@ -6,7 +6,7 @@ We could consider making this a public repo in the future.
 ## Naming
 
 Name each plan `<name>_<date>_<number>.yaml`, for example
-`bento-postcard-demo_2026-12-31_01.yaml`. The number starts at 01 each day.
+`bento-postcard-demo_2026-12-31_02.yaml`. The number starts at 01 each day.
 
 Any change to a plan, even to one define, gets a new date and number. Put the
 same date and number in:

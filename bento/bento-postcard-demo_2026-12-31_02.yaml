@@ -1,5 +1,5 @@
 # =============================================================================
-# Title:       Bento Postcard Demo 2026-12-31_01
+# Title:       Bento Postcard Demo 2026-12-31_02
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
 #              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
 #              PER-101 Test Agent (SKU-7), then sets the LED color and plays
@@ -24,6 +24,7 @@
 #        - Step titles and fail messages no longer use %KEY%. pltOS 3.1.3
 #          reports show the key name in a title, not its value.
 #        - The connect and version check item retries if USB drops.
+#   2026-12-31_02: Plays Ode to Joy instead of Twinkle Twinkle.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -78,7 +79,7 @@
 #
 # Any change to this plan, even to one define, gets a new date and number.
 # Update the file name, the title, PLAN.version and the change log.
-title: "Bento Postcard Demo 2026-12-31_01"
+title: "Bento Postcard Demo 2026-12-31_02"
 
 suite:
 
@@ -86,7 +87,7 @@ suite:
     title: "Defines"
     steps:
       # Not used by any step. Keys are saved in the test report.
-      - command: define PLAN.version "2026-12-31_01"
+      - command: define PLAN.version "2026-12-31_02"
       # Change these two together with each firmware release:
       # https://github.com/bcdevices/bento-zephyr-fw/releases
       - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
@@ -95,8 +96,8 @@ suite:
       - command: define LED_R 0
       - command: define LED_G 0
       - command: define LED_B 255
-      - command: define TUNE "twinkle:d=4,o=5,b=120:c,c,g,g,a,a,2g,f,f,e,e,d,d,2c"
-      - command: define TUNE_NOTES 14
+      - command: define TUNE "ode:d=4,o=5,b=140:e,e,f,g,g,f,e,d,c,c,d,e,e.,8d,2d"
+      - command: define TUNE_NOTES 15
       # Station settings
       # OpenOCD target name; rp2350.cfg covers the RP2350A and RP2350B.
       - command: define FIRMWARE.target "rp2350"
@@ -212,7 +213,7 @@ suite:
       # reply arrives. The board answers the empty lines after the tune, with
       # extra prompts. noflush keeps a reply that arrives between two tries. The
       # reply never appears in the echoed command.
-      # Tries before the tune ends (8 s for the default tune) are expected to
+      # Tries before the tune ends (7 s for this tune) are expected to
       # time out.
       - title: "Wait for the tune to end"
         command: uart UART3 noflush
