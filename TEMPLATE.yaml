@@ -1,9 +1,9 @@
 # =============================================================================
-# Title:       <Plan title; matches the title: key below>
+# Title:       <Plan title> <YYYY-MM-DD>_<NN>; matches the title: key below
 # Description: <What the plan does to which DUT (SKU), through which
 #              equipment (SKUs), controlled by which PLT (SKU).>
 # Change Log:
-#   v1.0 - Initial version
+#   <YYYY-MM-DD>_<NN>: Initial version
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -41,9 +41,15 @@
 # Test Plan
 # -----------------------------------------------------------------------------
 
-title: "<Plan title>"
+title: "<Plan title> <YYYY-MM-DD>_<NN>"
 
 suite:
+  - ident: DEFS
+    title: "Defines"
+    steps:
+      # Same date and number as the file name and title.
+      - command: define PLAN.version "<YYYY-MM-DD>_<NN>"
+
   - ident: DUT-T1
     title: "<First item>"
     steps:

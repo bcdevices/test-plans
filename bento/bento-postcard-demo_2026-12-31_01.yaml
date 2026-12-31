@@ -1,5 +1,5 @@
 # =============================================================================
-# Title:       Bento Postcard Demo CMP-554 v2.2
+# Title:       Bento Postcard Demo 2026-12-31_01
 # Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
 #              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
 #              PER-101 Test Agent (SKU-7), then sets the LED color and plays
@@ -15,14 +15,15 @@
 #        - VERIFY_BOOT removed: the demo needs the board's USB shell, so the
 #          USB check always runs.
 #        - Bento Board is SUB-156.
-#   v2.1 - 2026-12-31: Plan version added to the file name, the title and the
-#          PLAN.version define, so the PLT and the test report show it.
+#   2026-12-31_01: Named by date and number instead of a version number.
+#          The PLT and the test report show it through the title and the
+#          PLAN.version define.
+#        - Keep USB busy while the tune plays. Firmware v1.0.5 drops its USB
+#          port after about 2 s without data, which failed the tune step on
+#          every try.
 #        - Step titles and fail messages no longer use %KEY%. pltOS 3.1.3
 #          reports show the key name in a title, not its value.
 #        - The connect and version check item retries if USB drops.
-#   v2.2 - 2026-12-31: Keep USB busy while the tune plays. Firmware v1.0.5
-#          drops its USB port after about 2 s without data, which failed the
-#          tune step on every try.
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -75,9 +76,9 @@
 # The LED and buzzer have no feedback path to the PLT. A pass means the
 # firmware set the color and played the tune, not that light or sound came out.
 #
-# Any change to this plan, even to one define, gets a new version. Update it in
-# the file name, the title, PLAN.version and the change log.
-title: "Bento Postcard Demo CMP-554 v2.2"
+# Any change to this plan, even to one define, gets a new date and number.
+# Update the file name, the title, PLAN.version and the change log.
+title: "Bento Postcard Demo 2026-12-31_01"
 
 suite:
 
@@ -85,7 +86,7 @@ suite:
     title: "Defines"
     steps:
       # Not used by any step. Keys are saved in the test report.
-      - command: define PLAN.version "CMP-554 v2.2"
+      - command: define PLAN.version "2026-12-31_01"
       # Change these two together with each firmware release:
       # https://github.com/bcdevices/bento-zephyr-fw/releases
       - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
