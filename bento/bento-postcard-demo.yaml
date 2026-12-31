@@ -1,0 +1,198 @@
+# =============================================================================
+# Title:       Bento Postcard Demo
+# Description: Programs a Bento Board (SUB-156) with the Bento Zephyr
+#              Firmware (CMP-480) via a PER-401 Flashr (SKU-28) attached to a
+#              PER-101 Test Agent (SKU-7), then sets the LED color and plays
+#              a tune, both defined in this plan, over the board's USB shell.
+#              Controlled by a PLT-106 (SKU-6).
+# Change Log:
+#   v1.4 - 2026-12-17: Bento Flashing Demo (blue), CMP-547. Flashes a blinky
+#          image whose color is fixed in the firmware.
+#   v2.0 - 2026-12-31: Revised for CMP-554.
+#        - Flashes the Bento app firmware v1.0.5 instead of blinky.
+#        - New: firmware version check, LED color from YAML (BZF-4) and a
+#          tune from YAML (BZF-3).
+#        - VERIFY_BOOT removed: the demo needs the board's USB shell, so the
+#          USB check always runs.
+#        - Bento Board is SUB-156.
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# BOM - Test Station (per KIT-101 wiring postcard v3)
+# -----------------------------------------------------------------------------
+# SKU     | Model No.            | Model Name
+# --------|----------------------|---------------------------
+# SKU-6   | PLT-106              | Production Line Tool
+# SKU-7   | PER-101              | Test Agent
+# SKU-28  | PER-401              | Flashr
+# SUB-156 | Bento Board          | Device Under Test
+# —       | 000416               | 45W PSU (qty 2: PLT, Test Agent)
+# —       | 000527               | Internet (network drop)
+#
+# The postcard labels the board DUT-101 · 0067. That is SKU-67, the packaged
+# Bento Board.
+
+# -----------------------------------------------------------------------------
+# Test Station Diagram (TSD)
+# -----------------------------------------------------------------------------
+# Device A | Connector          | Cable P/N          | Connector          | Device B
+# ---------|--------------------|--------------------|--------------------|---------
+# SKU-6    | Ethernet           | 000014             | Ethernet           | 000527
+# SKU-6    | Power in           | 000420             | USB-C              | 000416
+# SKU-6    | USB 1              | 000506             | PLT                | SKU-7
+# SKU-6    | USB 2              | 000506             | USB-C              | SUB-156
+# SKU-7    | Power in           | 000420             | USB-C              | 000416
+# SKU-7    | USB 2              | 000506             | USB-C              | SKU-28
+# SKU-28   | 20-pin             | 000529             | TC2030-FP          | SUB-156
+#
+# PLT USB 2 powers the Bento Board and carries its USB shell.
+# Attach only one Flashr to the Test Agent.
+
+# -----------------------------------------------------------------------------
+# Test Plan
+# -----------------------------------------------------------------------------
+
+# To change the demo, edit the defines below. No firmware rebuild is needed.
+#
+# LED_R, LED_G, LED_B: plain decimal values from 0 to 255.
+#   red 255 0 0 | green 0 255 0 | blue 0 0 255 | white 255 255 255
+#   The LED keeps the color after the plan ends. The firmware does not store
+#   it: after a power cycle the LED returns to dim green.
+#
+# TUNE: a tune in RTTTL ringtone format, or a tune built into the firmware
+#   ("twinkle" or "ode"). TUNE_NOTES is its number of notes, counting pauses:
+#   twinkle has 14, ode has 15. A tune longer than about 15 s also needs a
+#   longer timeout on the "Play the tune" step.
+#
+# The LED and buzzer have no feedback path to the PLT. A pass means the
+# firmware set the color and played the tune, not that light or sound came out.
+title: "Bento Postcard Demo"
+
+suite:
+
+  - ident: BENTO-T0
+    title: "Defines"
+    steps:
+      # Change these two together with each firmware release:
+      # https://github.com/bcdevices/bento-zephyr-fw/releases
+      - command: define FIRMWARE.filename "BZF_CMP-480_v1.0.5.hex"
+      - command: define EXPECTED_APP_VERSION "1.0.5"
+      # Demo settings
+      - command: define LED_R 0
+      - command: define LED_G 0
+      - command: define LED_B 255
+      - command: define TUNE "twinkle:d=4,o=5,b=120:c,c,g,g,a,a,2g,f,f,e,e,d,d,2c"
+      - command: define TUNE_NOTES 14
+      # Station settings
+      # OpenOCD target name; rp2350.cfg covers the RP2350A and RP2350B.
+      - command: define FIRMWARE.target "rp2350"
+      - command: define AGENT.vidpid "6666:8001"
+      - command: define DUT.vidpid "2fe3:0004"
+      - command: define DUT.prompt "bento:~$"
+
+  - ident: BENTO-T1
+    title: "Setup Programming Session"
+    steps:
+      - title: "Wait for Test Agent on USB"
+        command: usb detect
+        id: "%AGENT.vidpid%"
+        timeout: 300s
+        fail: "Test Agent not found: check cable 000506 from PLT USB 1 to the Test Agent PLT port"
+      - title: "Send firmware to Test Agent"
+        command: agentCfg PROGSBC
+        id: "%AGENT.vidpid%"
+        retry: 3
+        with:
+          - "%FIRMWARE.filename%"
+        fail: "Could not configure Test Agent: power-cycle the station and rerun"
+
+  - ident: BENTO-T2
+    title: "Program RP2350B via Flashr"
+    steps:
+      # Use the bare file name. A hard-coded /run/pltagent/mnt/ path fails on
+      # Test Agents that receive files over USB-NET (PLTOS-500).
+      - title: "Write and verify %FIRMWARE.filename%"
+        command: agentExec PROGSBC "flashr-flash %FIRMWARE.target% %FIRMWARE.filename%"
+        timeout: 60s
+        fail: "Flashing failed: check cable 000529 seating on the Bento TC2030 pads, Flashr USB, and Bento USB-C power"
+
+  - ident: BENTO-T3
+    title: "Connect and Check Firmware Version"
+    steps:
+      - title: "Bento Board enumerates on USB after reset"
+        command: usb detect
+        id: "%DUT.vidpid%"
+        timeout: 15s
+        fail: "Bento Board not found on USB: check cable 000506 from PLT USB 2 to the Bento USB-C"
+      - title: "Open the Bento USB shell"
+        command: uartCfg UART3 115200
+        id: "%DUT.vidpid%"
+        fail: "Could not open the Bento USB shell: reseat the Bento USB-C cable and rerun"
+      # A command sent before the shell is up comes back garbled. Wait for
+      # a prompt.
+      - title: "Wait for the shell prompt"
+        command: uart UART3
+        send: "\n"
+        expect: "%DUT.prompt%"
+        timeout: 1s
+        retry: 10
+        fail: "No shell prompt from the Bento Board: reseat the Bento USB-C cable and rerun"
+      - title: "Read firmware version"
+        command: uart UART3
+        send: "app version\n"
+        extract: "(\\d+\\.\\d+\\.\\d+\\S*)\r\n"
+        extractKey: APP_VERSION
+        timeout: 2s
+        retry: 2
+        fail: "The Bento Board did not report a firmware version: reseat the Bento USB-C cable and rerun"
+      - title: "Firmware version is %EXPECTED_APP_VERSION%"
+        command: eval APP_VERSION == EXPECTED_APP_VERSION
+        fail: "Wrong firmware version: check that FIRMWARE.filename and EXPECTED_APP_VERSION are from the same release"
+
+  # The color is set before the tune, so it shows while the tune plays and
+  # stays on even if USB drops mid-tune.
+  - ident: BENTO-T4
+    title: "Set LED Color from YAML"
+    steps:
+      # The echoed command has spaces between the values and the reply has
+      # commas, so the match is on the reply.
+      - title: "Set LED to %LED_R%,%LED_G%,%LED_B%"
+        command: uart UART3
+        send: "bento ledstrip set %LED_R% %LED_G% %LED_B%\n"
+        expect: "ledstrip set to %LED_R%,%LED_G%,%LED_B%"
+        timeout: 2s
+        retry: 2
+        fail: "LED color not accepted: check that LED_R, LED_G and LED_B are decimal values from 0 to 255"
+
+  # Bento rev0 boards sometimes drop USB while a tune plays, and the reply is
+  # lost even though the tune finished. The item reconnects and tries again,
+  # so the tune can play more than once in a passing run.
+  - ident: BENTO-T5
+    title: "Play Tune from YAML"
+    retry: 2
+    steps:
+      - title: "Bento Board is on USB"
+        command: usb detect
+        id: "%DUT.vidpid%"
+        timeout: 15s
+        fail: "Bento Board dropped off USB: reseat the Bento USB-C cable and rerun"
+      - title: "Open the Bento USB shell"
+        command: uartCfg UART3 115200
+        id: "%DUT.vidpid%"
+        fail: "Could not open the Bento USB shell: reseat the Bento USB-C cable and rerun"
+      - title: "Wait for the shell prompt"
+        command: uart UART3
+        send: "\n"
+        expect: "%DUT.prompt%"
+        timeout: 1s
+        retry: 10
+        fail: "No shell prompt from the Bento Board: reseat the Bento USB-C cable and rerun"
+      # The reply comes after the tune ends (8 s for the default tune) and
+      # never appears in the echoed command. The quotes pass the tune to the
+      # shell as one argument.
+      - title: "Play the tune"
+        command: uart UART3
+        send: "bento buzzer play \"%TUNE%\"\n"
+        expect: "played %TUNE_NOTES% notes"
+        timeout: 20s
+        fail: "No 'played %TUNE_NOTES% notes' reply. If the tune played, USB dropped: rerun. If not, check TUNE and TUNE_NOTES"
